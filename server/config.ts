@@ -3,7 +3,7 @@ import path from "path";
 import fs, {Stats} from "fs";
 import os from "os";
 import _ from "lodash";
-import colors from "chalk";
+import colors from "./colors";
 import {SearchOptions} from "ldapts";
 
 import log from "./log";
@@ -98,6 +98,11 @@ type TorrentSites = TorrentSite[];
 
 type TorrentSitesInfo = TorrentSiteInfo[];
 
+type FishConfig = {
+	enabled: boolean;
+	allowKeyExchange: boolean;
+};
+
 export type ConfigType = {
 	public: boolean;
 	host: string | undefined;
@@ -131,6 +136,7 @@ export type ConfigType = {
 	identd: Identd;
 	oidentd?: string;
 	ldap: Ldap;
+	fish: FishConfig;
 	debug: Debug;
 	themeColor: string;
 };

@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- FiSH (Blowfish) encryption for channels and queries, compatible with WeeChat and other FiSH clients: `/blow <key> [ecb|cbc]` sets a per-target key, `/blow off` clears it, and a network-wide key with an exclusion list applies to everything else. Messages are encrypted on send and decrypted on receipt server-side, so keys never reach the browser. `/keyexchange` performs DH1080 key exchange; note that DH1080 is unauthenticated (a man-in-the-middle can impersonate either side), so verify keys out of band.
 - Message search now uses a SQLite FTS5 trigram sidecar index (`NAME.fts.sqlite3` next to each user's `NAME.sqlite3`, rebuilt automatically and safe to delete) instead of scanning every stored message. Result sets are unchanged, but selective searches no longer scale with total history size. Budget extra disk: the sidecar runs roughly 1-3x the message database depending on text entropy (measured 1.3x on 1M synthetic rows).
 - Search understands `from:<nick>`, `datebefore:<date>`, and `dateafter:<date>` filters, and the search results view gained a jump-to-date picker that builds those filters.
 - Clicking a search result, mention, or notification jumps to it in the channel: messages carry a stable storage id (their SQLite row id, assigned at write time), the server loads a window around it, and the client scrolls to it with a highlight. While viewing history, newer messages can be paged in both directions, live messages are held back to avoid gaps, and the down-arrow button returns to the live end.
@@ -51,6 +52,21 @@ All notable changes to this project will be documented in this file.
 - Lint-driven fixes from the engine upgrade: string throws became Errors, bare promise rejections carry reasons, lazy `require()` suppressions renamed, dead `tests/` override glob fixed, and a real `await Promise.all(strings)` wart removed.
 - Merged upstream fixes: token generation no longer crashes on detached sockets; uploader mime aliases; whois host-mask display; screen-reader headings and real-text markers; emoji wrapping; substring highlights for scripts without word boundaries; manifest crossorigin for tunnel setups; loose-`any` type cleanup.
 - Deliberately not upgraded, with reasons: filenamify 7 renames on-disk log folders; package-json 10 restructures version metadata (needs install-flow rework plus registry-backed tests); got stays because link prefetch depends on its streaming abort and local-address bind semantics (v16 would rewrite the fetch layer); ldapjs stays for the LDAP test server while ldapts serves production auth; web-push-neo is kept (it is newer than web-push); irc-framework stays pinned (the ping-timer fix is already in the pinned commit; the residual reconnect-counter quirk is narrow and not worth a local patch without Yarn Berry's patch protocol); vue-router 5, cssnano/postcss majors, and Prettier 3 / ESLint 9 are deferred as high-churn, zero-user-value migrations (cssnano/postcss carry visual-regression risk with no visual test coverage). TypeScript 7 was attempted and reverted: it removes `node10` module resolution (forcing `.js` extensions repo-wide plus dynamic imports for the now ESM-only commander) and needs a parser supporting TS 7 (`@typescript-eslint` 8 caps at `<6.1.0`), which drags in the ESLint 9 flat-config migration.
+
+## v4.6.0-pre.2 - 2026-10-16 [Pre-release]
+
+[See the full changelog](https://github.com/thelounge/thelounge/compare/v4.6.0-pre.1...v4.6.0-pre.2)
+
+This is a pre-release for v4.6.0 to offer latest changes without having to wait for a stable release.
+At this stage, features may still be added or modified until the first release candidate for this version gets released.
+
+Please refer to the commit list given above for a complete list of changes, or wait for the stable release to get a thoroughly prepared change log entry.
+
+As with all pre-releases, this version requires explicit use of the `next` tag to be installed:
+
+```sh
+yarn global add thelounge@next
+```
 
 ## v4.6.0-pre.1 - 2026-07-22 [Pre-release]
 

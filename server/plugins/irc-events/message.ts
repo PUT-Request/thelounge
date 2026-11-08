@@ -10,6 +10,8 @@ import {ChanType} from "../../../shared/types/chan";
 import {MessageEventArgs} from "irc-framework";
 import Config from "../../config";
 import log from "../../log";
+import {tryDecryptFishMessage} from "../../utils/fish";
+import {handleDH1080Message, isDH1080Message} from "./dh1080";
 
 const nickRegExp = /(?:\x03[0-9]{1,2}(?:,[0-9]{1,2})?)?([\p{Letter}\p{Number}_[\]\\`^{|}-]+)/gu;
 
@@ -85,6 +87,31 @@ export default <IrcEventHandler>function (irc, network) {
 			data.nick = data.hostname || network.host;
 		}
 
+		// FiSH DH1080 key exchange: consume the protocol notice so it never
+		// shows up as a wall of base64 in the window.
+		if (
+			Config.values.fish.enabled &&
+			Config.values.fish.allowKeyExchange &&
+			data.type === MessageType.NOTICE &&
+			isDH1080Message(data.message)
+		) {
+			const targetIsSelf = network.casefold(data.target) === network.casefold(irc.user.nick);
+			const currentChan = network.getChannel(targetIsSelf ? data.nick : data.target);
+
+			if (
+				handleDH1080Message(
+					client,
+					network,
+					data.nick,
+					data.target,
+					data.message,
+					currentChan
+				)
+			) {
+				return;
+			}
+		}
+
 		// IRCv3 chathistory playback: batched messages carry the authoritative
 		// target in the batch params. They are history, not live traffic, so
 		// they never bump unread/highlight state.
@@ -148,8 +175,11 @@ export default <IrcEventHandler>function (irc, network) {
 			}
 
 			if (typeof chan === "undefined") {
+				// Encrypted notices need a query window so the key can be matched
+				const hasFishKey = Config.values.fish.enabled && !!network.fishKeyFor(target);
+
 				// Send notices that are not targeted at us into the server window
-				if (data.type === MessageType.NOTICE) {
+				if (data.type === MessageType.NOTICE && !hasFishKey) {
 					showInActive = true;
 					chan = network.getLobby();
 				} else {
@@ -176,6 +206,16 @@ export default <IrcEventHandler>function (irc, network) {
 				highlight = !self;
 			} else if (chan.type === ChanType.CHANNEL) {
 				from.lastMessage = data.time || Date.now();
+			}
+		}
+
+		// FiSH: transparently decrypt messages in channels/queries that have a key
+		if (Config.values.fish.enabled && chan?.blowfishKey) {
+			const decrypted = tryDecryptFishMessage(data.message, chan.blowfishKey);
+
+			if (decrypted) {
+				data.message = decrypted.text;
+				chan.blowfishMode = decrypted.mode;
 			}
 		}
 

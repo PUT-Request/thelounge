@@ -31,6 +31,20 @@ Deliberately not implemented: draft capabilities (`message-redaction`,
 `read-marker`, `event-playback`, `metadata`), `no-implicit-names`,
 SASL mechanisms beyond plain/external.
 
+## Message encryption
+
+- **FiSH (Blowfish)**: `/blow <key> [ecb|cbc]` sets a per-channel or query
+  key, `/blow off` clears it, and `/blow` without arguments reports the
+  current state. A network-wide fallback key and an exclusion list can be
+  set in the user's network JSON (`fishGlobalKey`,
+  `fishGlobalKeyMode`, `fishKeyModes`, `fishExcludeList`).
+  `/keyexchange <nick>` (alias `/ke`) performs DH1080 key exchange.
+  Encryption and decryption happen server-side, so keys never reach the
+  browser. DH1080 is unauthenticated by design (a man-in-the-middle can
+  impersonate either side), so verify keys out of band for anything
+  sensitive. Disable the whole feature with `fish.enabled: false`, or only
+  key exchange with `fish.allowKeyExchange: false`.
+
 ## Tracker community features
 
 - **Shoutbox bridge beautification** (Settings -> Appearance -> Bridged

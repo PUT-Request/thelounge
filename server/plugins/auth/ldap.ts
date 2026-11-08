@@ -1,5 +1,5 @@
 import {Client, SearchOptions} from "ldapts";
-import colors from "chalk";
+import colors from "../../colors";
 
 import log from "../../log";
 import Config from "../../config";

@@ -121,6 +121,16 @@ class Network {
 	proxyEnabled!: boolean;
 	highlightRegex?: RegExp;
 
+	// FiSH (Blowfish) encryption. Keys are keyed by casefolded target; the
+	// global key applies to channels/queries not overridden or excluded.
+	fishGlobalKey?: string;
+	fishGlobalKeyMode?: "ecb" | "cbc";
+	fishKeys?: Record<string, string>;
+	fishKeyModes?: Record<string, "ecb" | "cbc">;
+	fishExcludeList?: string[];
+	dh1080Pending?: Map<string, import("../utils/dh1080").DH1080Ctx>;
+	dh1080PendingModes?: Map<string, "ecb" | "cbc">;
+
 	irc?: IrcFramework.Client & {
 		options?: NetworkIrcOptions;
 	};
@@ -188,6 +198,12 @@ class Network {
 			proxyUsername: "",
 			proxyPassword: "",
 			proxyEnabled: false,
+
+			fishGlobalKey: "",
+			fishGlobalKeyMode: "ecb",
+			fishKeys: {},
+			fishKeyModes: {},
+			fishExcludeList: [],
 
 			chanCache: [],
 			ignoreList: [],
@@ -446,6 +462,10 @@ class Network {
 		this.proxyPassword = String(args.proxyPassword || "");
 		this.proxyEnabled = !!args.proxyEnabled;
 
+		// FiSH keys are only ever set through `/blow` and DH1080, never from
+		// the network form, so leave existing values untouched here.
+		this.channels.forEach((channel) => this.applyFishKey(channel));
+
 		// Split commands into an array
 		this.commands = String(args.commands || "")
 			.replace(/\r\n|\r|\n/g, "\n")
@@ -572,6 +592,7 @@ class Network {
 
 	addChannel(newChan: Chan) {
 		newChan.caseMapping = this.serverOptions.CASEMAPPING;
+		this.applyFishKey(newChan);
 		let index = this.channels.length; // Default to putting as the last item in the array
 
 		// Don't sort special channels in amongst channels/users.
@@ -669,6 +690,12 @@ class Network {
 			"commands",
 			"ignoreList",
 
+			"fishGlobalKey",
+			"fishGlobalKeyMode",
+			"fishKeys",
+			"fishKeyModes",
+			"fishExcludeList",
+
 			"proxyHost",
 			"proxyPort",
 			"proxyUsername",
@@ -695,6 +722,66 @@ class Network {
 			}) as Channel[];
 
 		return network;
+	}
+
+	/**
+	 * Resolve the FiSH key for a target, preferring a per-target key over the
+	 * network-wide key. Excluded targets never fall back to the global key.
+	 */
+	fishKeyFor(target: string): string | undefined {
+		const folded = this.casefold(target);
+		const perTarget = this.fishKeys?.[folded];
+
+		if (perTarget) {
+			return perTarget;
+		}
+
+		if (!this.fishGlobalKey || this.isFishExcluded(target)) {
+			return undefined;
+		}
+
+		// Include the lobby here (getChannel() skips it) so a global key never
+		// encrypts server notices, and special windows stay plain text too.
+		const chan = this.channels.find((c) => this.casefold(c.name) === folded);
+
+		if (chan && chan.type !== ChanType.CHANNEL && chan.type !== ChanType.QUERY) {
+			return undefined;
+		}
+
+		return this.fishGlobalKey;
+	}
+
+	fishModeFor(target: string): "ecb" | "cbc" {
+		const folded = this.casefold(target);
+
+		if (this.fishKeys?.[folded]) {
+			return this.fishKeyModes?.[folded] ?? "ecb";
+		}
+
+		return this.fishGlobalKeyMode ?? "ecb";
+	}
+
+	/** Targets matching an entry (wildcards `*` and `?`) skip the global key. */
+	isFishExcluded(target: string): boolean {
+		if (!this.fishExcludeList || this.fishExcludeList.length === 0) {
+			return false;
+		}
+
+		const folded = this.casefold(target);
+
+		return this.fishExcludeList.some((pattern) => {
+			const escaped = this.casefold(pattern)
+				.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+				.replace(/\*/g, ".*")
+				.replace(/\?/g, ".");
+
+			return new RegExp(`^${escaped}$`, "i").test(folded);
+		});
+	}
+
+	applyFishKey(chan: Chan) {
+		chan.blowfishKey = this.fishKeyFor(chan.name);
+		chan.blowfishMode = this.fishKeyFor(chan.name) ? this.fishModeFor(chan.name) : undefined;
 	}
 
 	getChannel(name: string) {

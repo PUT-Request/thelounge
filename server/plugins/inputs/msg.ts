@@ -3,6 +3,8 @@ import Msg from "../../models/msg";
 import Chan from "../../models/chan";
 import {MessageType} from "../../../shared/types/msg";
 import {ChanType} from "../../../shared/types/chan";
+import Config from "../../config";
+import {createFishMessage, maxEncryptablePlaintextBytes, splitPlaintext} from "../../utils/fish";
 
 const commands = ["query", "msg", "say"];
 
@@ -105,6 +107,49 @@ const input: PluginInputHandler = function (network, chan, cmd, args, extras) {
 		replyTo && network.serverOptions.supportsReply ? {"+reply": replyTo} : undefined;
 
 	const lines = msg.split(/\r?\n/);
+
+	// FiSH: split the plaintext before encrypting so every ciphertext chunk
+	// stays inside the IRC line limit (encrypting first would corrupt it).
+	const fishKey = Config.values.fish.enabled ? network.fishKeyFor(targetName) : undefined;
+
+	if (fishKey) {
+		const fishMode = network.fishModeFor(targetName);
+		const maxBytes = maxEncryptablePlaintextBytes(fishMode, 400);
+		const chunks = lines
+			.flatMap((line) => splitPlaintext(line, maxBytes))
+			.filter((chunk) => chunk.length > 0);
+
+		if (chunks.length === 0) {
+			return true;
+		}
+
+		chunks.forEach((chunk, index) => {
+			network.irc.say(
+				targetName,
+				createFishMessage(chunk, fishKey, fishMode),
+				index === 0 ? replyTags : undefined
+			);
+		});
+
+		if (!network.irc.network.cap.isEnabled("echo-message")) {
+			const parsedFishTarget = network.irc.network.extractTargetGroup(targetName);
+			const echoTarget = parsedFishTarget ? parsedFishTarget.target : targetName;
+
+			if (typeof network.getChannel(echoTarget) !== "undefined") {
+				network.irc.emit("privmsg", {
+					nick: network.irc.user.nick,
+					ident: network.irc.user.username,
+					hostname: network.irc.user.host,
+					target: echoTarget,
+					group: parsedFishTarget ? parsedFishTarget.target_group : undefined,
+					tags: replyTo ? {"+reply": replyTo} : undefined,
+					message: lines.join("\n"),
+				});
+			}
+		}
+
+		return true;
+	}
 
 	// Networks supporting draft/multiline take the whole message as a single batch.
 	// multilineLimits() is null when the cap is missing or advertises no limits, in

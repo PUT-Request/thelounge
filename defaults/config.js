@@ -695,6 +695,26 @@ module.exports = {
 		},
 	},
 
+	// ## Feature flags
+
+	// ### `fish`
+	//
+	// FiSH (Blowfish) encryption for channels and private messages, compatible
+	// with other IRC clients such as WeeChat. Keys are set per channel/query
+	// with `/blow <key> [ecb|cbc]`, cleared with `/blow off`, and never leave
+	// the server (the browser only ever sees decrypted text).
+	//
+	// DH1080 key exchange (`/keyexchange <nick>`) is unauthenticated by design,
+	// so a man-in-the-middle can impersonate either side; verify keys out of
+	// band for anything sensitive.
+	fish: {
+		enabled: true,
+
+		// When set to `false`, incoming and outgoing DH1080 key exchanges are
+		// ignored and `/keyexchange` reports that exchange is disabled.
+		allowKeyExchange: true,
+	},
+
 	// ## Debugging settings
 
 	// The `debug` object contains several settings to enable debugging in The

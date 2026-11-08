@@ -156,7 +156,15 @@ const allGlobals = {
 
 export default [
 	{
-		ignores: ["public/", "coverage/", "dist/", "vite.config.ts", "vitest.config.ts"],
+		ignores: [
+			"public/",
+			"coverage/",
+			"dist/",
+			"vite.config.ts",
+			"vite.config.mts",
+			"vitest.config.ts",
+			"vitest.config.mts",
+		],
 	},
 	js.configs.recommended,
 	// Base-rule disables for files the TS rules cover. The preset entry

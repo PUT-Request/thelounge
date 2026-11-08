@@ -3,10 +3,17 @@ import {expect} from "chai";
 import msgInput from "../../../server/plugins/inputs/msg";
 import Chan from "../../../server/models/chan";
 import {ChanType} from "../../../shared/types/chan";
+import {fishDecrypt} from "../../../server/utils/fish";
 
 type Sent = {type: "say" | "multiline"; target: string; text: string};
 
-function setup({limits}: {limits: {maxBytes: number; maxLines: number | null} | null}) {
+function setup({
+	limits,
+	fishKey,
+}: {
+	limits: {maxBytes: number; maxLines: number | null} | null;
+	fishKey?: string;
+}) {
 	const sent: Sent[] = [];
 	const echoed: Array<{message: string; multiline?: boolean}> = [];
 	const chan = new Chan({name: "#thelounge", type: ChanType.CHANNEL});
@@ -39,6 +46,8 @@ function setup({limits}: {limits: {maxBytes: number; maxLines: number | null} | 
 		irc,
 		serverOptions: {supportsReply: false},
 		getChannel: (name: string) => (name === chan.name ? chan : undefined),
+		fishKeyFor: () => fishKey,
+		fishModeFor: () => "ecb" as const,
 	};
 
 	const send = (text: string) =>
@@ -96,5 +105,17 @@ describe("msg input", function () {
 
 		expect(sent).to.deep.equal([{type: "say", target: "#thelounge", text: "hello"}]);
 		expect(echoed.map((e) => e.message)).to.deep.equal(["hello"]);
+	});
+
+	it("encrypts messages when the target has a FiSH key", function () {
+		const {send, sent} = setup({limits: null, fishKey: "testkey"});
+
+		send("hello");
+
+		expect(sent).to.have.lengthOf(1);
+		expect(sent[0].text).to.match(/^\+OK /);
+
+		const result = fishDecrypt(sent[0].text.slice(4), "testkey");
+		expect(result.text).to.equal("hello");
 	});
 });

@@ -130,6 +130,11 @@ describe("Network", function () {
 					{name: "PrivateChat", type: "query", muted: true, pinned: false},
 				],
 				ignoreList: [],
+				fishGlobalKey: "",
+				fishGlobalKeyMode: "ecb",
+				fishKeys: {},
+				fishKeyModes: {},
+				fishExcludeList: [],
 			});
 		});
 	});
@@ -929,5 +934,68 @@ describe("Network", function () {
 			expect(rawSpy.called).to.be.false;
 			expect(network.monitorList).to.be.empty;
 		});
+	});
+});
+
+describe("Network FiSH keys", function () {
+	it("prefers a per-target key over the global key", function () {
+		const network = new Network({
+			name: "test",
+			fishGlobalKey: "global",
+			fishGlobalKeyMode: "cbc",
+			fishKeys: {"#secret": "perchan"},
+			fishKeyModes: {"#secret": "ecb"},
+		});
+
+		expect(network.fishKeyFor("#secret")).to.equal("perchan");
+		expect(network.fishModeFor("#secret")).to.equal("ecb");
+	});
+
+	it("falls back to the global key and mode", function () {
+		const network = new Network({
+			name: "test",
+			fishGlobalKey: "global",
+			fishGlobalKeyMode: "cbc",
+		});
+
+		expect(network.fishKeyFor("#public")).to.equal("global");
+		expect(network.fishModeFor("#public")).to.equal("cbc");
+	});
+
+	it("leaves the lobby unencrypted", function () {
+		const network = new Network({name: "test", fishGlobalKey: "global"});
+
+		expect(network.fishKeyFor(network.getLobby().name)).to.be.undefined;
+	});
+
+	it("skips the global key for excluded wildcard targets", function () {
+		const network = new Network({
+			name: "test",
+			fishGlobalKey: "global",
+			fishExcludeList: ["#off*"],
+		});
+
+		expect(network.fishKeyFor("#offtopic")).to.be.undefined;
+		expect(network.fishKeyFor("#main")).to.equal("global");
+	});
+
+	it("applies the resolved key when a channel is added", function () {
+		const network = new Network({name: "test", fishGlobalKey: "global"});
+		const chan = new Chan({name: "#late"});
+
+		network.addChannel(chan);
+
+		expect(chan.blowfishKey).to.equal("global");
+		expect(chan.blowfishMode).to.equal("ecb");
+	});
+
+	it("does not expose keys through the client-facing clone", function () {
+		const network = new Network({
+			name: "test",
+			fishGlobalKey: "global",
+			channels: [new Chan({name: "#secret"})],
+		});
+
+		expect(JSON.stringify(network.getFilteredClone())).to.not.include("global");
 	});
 });

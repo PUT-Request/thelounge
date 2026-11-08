@@ -2,6 +2,8 @@ import {PluginInputHandler} from "./index";
 import Msg from "../../models/msg";
 import {MessageType} from "../../../shared/types/msg";
 import {ChanType} from "../../../shared/types/chan";
+import Config from "../../config";
+import {createFishMessage} from "../../utils/fish";
 
 const commands = ["slap", "me"];
 
@@ -36,8 +38,12 @@ const input: PluginInputHandler = function (network, chan, cmd, args, extras) {
 			const replyTo = extras?.replyTo;
 			const replyTags =
 				replyTo && network.serverOptions.supportsReply ? {"+reply": replyTo} : undefined;
+			const fishKey = Config.values.fish.enabled ? network.fishKeyFor(chan.name) : undefined;
+			const wireText = fishKey
+				? createFishMessage(text, fishKey, network.fishModeFor(chan.name))
+				: text;
 
-			irc.action(chan.name, text, replyTags);
+			irc.action(chan.name, wireText, replyTags);
 
 			// If the IRCd does not support echo-message, simulate the message
 			// being sent back to us.

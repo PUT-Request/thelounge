@@ -32,6 +32,10 @@ class Chan {
 	messages!: Msg[];
 	name!: string;
 	key!: string;
+	// FiSH (Blowfish) state, resolved from the network's key maps.
+	// Never serialized to clients: the key must not leave the server.
+	blowfishKey?: string;
+	blowfishMode?: "ecb" | "cbc";
 	topic!: string;
 	firstUnread!: number;
 	unread!: number;

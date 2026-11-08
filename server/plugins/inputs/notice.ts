@@ -1,4 +1,6 @@
 import {PluginInputHandler} from "./index";
+import Config from "../../config";
+import {createFishMessage} from "../../utils/fish";
 
 const commands = ["notice"];
 
@@ -13,7 +15,11 @@ const input: PluginInputHandler = function (network, chan, cmd, args, extras) {
 	const replyTo = extras?.replyTo;
 	const replyTags =
 		replyTo && network.serverOptions.supportsReply ? {"+reply": replyTo} : undefined;
-	network.irc.notice(targetName, message, replyTags);
+	const fishKey = Config.values.fish.enabled ? network.fishKeyFor(targetName) : undefined;
+	const wireMessage = fishKey
+		? createFishMessage(message, fishKey, network.fishModeFor(targetName))
+		: message;
+	network.irc.notice(targetName, wireMessage, replyTags);
 
 	// If the IRCd does not support echo-message, simulate the message
 	// being sent back to us.
