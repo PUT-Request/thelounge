@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 import log from "../log";
-import contentDisposition from "content-disposition";
+import {create as contentDisposition} from "content-disposition";
 import mimeTypes from "mime-types";
 import type {Socket} from "socket.io";
 import type {Request, Response as ExpressResponse} from "express";
@@ -202,7 +202,7 @@ class Uploader {
 	}
 
 	static routeUploadFile(this: void, req: Request, res: ExpressResponse) {
-		let busboyInstance: busboy | null = null;
+		let busboyInstance: InstanceType<typeof busboy> | null = null;
 		let uploadUrl: string | URL | undefined;
 		let randomName: string;
 		let originalFilename = "";

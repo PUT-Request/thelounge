@@ -427,8 +427,8 @@ function fetch(uri: string, headers: Record<string, string>) {
 
 		try {
 			const gotStream = got.stream(uri, {
-				retry: 0,
-				timeout: prefetchTimeout || 5000, // milliseconds
+				retry: {limit: 0},
+				timeout: {request: prefetchTimeout || 5000}, // milliseconds
 				headers: getRequestHeaders(headers),
 				localAddress: Config.values.bind,
 			});
@@ -461,10 +461,7 @@ function fetch(uri: string, headers: Record<string, string>) {
 				})
 				.on("error", (e) => reject(e))
 				.on("data", (data) => {
-					buffer = Buffer.concat(
-						[buffer, data],
-						buffer.length + (data as Array<any>).length
-					);
+					buffer = Buffer.concat([buffer, data], buffer.length + data.length);
 
 					if (buffer.length >= limit) {
 						gotStream.destroy();

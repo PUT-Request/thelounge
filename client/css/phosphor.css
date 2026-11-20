@@ -1,0 +1,7 @@
+@font-face {
+	font-family: Phosphor;
+	font-style: normal;
+	font-weight: normal;
+	font-display: block;
+	src: url("../../node_modules/@phosphor-icons/web/src/regular/Phosphor.woff2") format("woff2");
+}

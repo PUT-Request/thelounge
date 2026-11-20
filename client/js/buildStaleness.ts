@@ -21,7 +21,7 @@ async function checkStaleness() {
 		return;
 	}
 
-	let response: Response | null = null;
+	let response: Response;
 
 	try {
 		response = await fetch("version-hash", {cache: "no-store"});
@@ -32,7 +32,7 @@ async function checkStaleness() {
 	}
 
 	try {
-		if (!response || !response.ok) {
+		if (!response.ok) {
 			return;
 		}
 

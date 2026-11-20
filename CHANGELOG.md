@@ -25,6 +25,9 @@ All notable changes to this project will be documented in this file.
 - Multi-backend file uploads: keep local hosting (now with optional per-file retention and hourly expiry sweeps) or relay through ImageBB, catbox, Uguu, qu.ax, ptpimg, OnlyImage, XBackBone, and others, selectable per backend with API key, custom upload URL, and TTL pickers under Settings -> General -> File uploads.
 - Mass-event aggregation: netsplits and reconnect floods are buffered into a single summary message (configurable threshold, window, cooldown, and post-event NAMES refresh).
 - Seedpool-style custom user groups (SPGROUPS/SPJOIN) render as grouped user lists, and `/rainbow` (`/rgb`) colorizes text with a disableable `Ctrl/Cmd+R` hotkey.
+- Font Awesome 7 Free replaces Font Awesome 5 throughout the interface, and the Phosphor icon set is bundled alongside it; the sidebar and user-list toggles now use Phosphor.
+- Zipline can be selected as a file-upload backend (upload URL plus API token), handling both older URL-string and newer object-shaped API responses.
+- The new `disableUpdateCheck` setting stops the automatic daily GitHub release check for offline or privacy-sensitive installations.
 
 ### Fixed
 
@@ -32,9 +35,16 @@ All notable changes to this project will be documented in this file.
 - Link previews decode pages using the `Content-Type` charset instead of assuming UTF-8.
 - No longer crashes when a socket detaches during async token generation (the session recorded a dead connection and emitted into a closed socket).
 - Uploaded `video/quicktime` files are served inline as `video/mp4` (via the mime-alias map) instead of forced downloads.
+- Fuzzy nick autocomplete and user-list filtering escape HTML before wrapping matches, so a nickname containing markup can no longer inject HTML into the rendered list.
+- `+channel-context` on a private message only routes it into a channel when the sender is actually a member, preventing spoofed channel placement.
+- Changing a user's password on disk now signs out their existing browser sessions instead of leaving them authenticated.
+- The SQLite message store indexes `(type, time)` so retention cleanup does not scan the whole table.
 
 ### Changed
 
+- Dependencies were refreshed across the board: Node 26 baseline (`engines` is now `>=22.22.2`), Express 5.3, Vite 8.3 with Rolldown, Vitest 5.1, ESLint 10, Stylelint 18, Vue 3.5.45 with vue-router 5.4 and Vuex 4.1, socket.io 4.8.4, commander 15.1, cheerio 1.2, semver 7.8, ua-parser-js 2, bcryptjs 3, mime-types 3, linkify-it 6, ldapts 9.2 (ldapjs 3 remains test-only), @fastify/busboy 3.2, compression 1.8, got 16, undici 8, file-type 22, content-disposition 3, package-json 10, filenamify 7, jsdom 31, and the PostCSS toolchain. Security bumps include lodash 4.18.1 and node-forge 1.4.3. The client CSS pipeline moved to `postcss.config.mjs` because its config now uses ESM imports.
+- ESM-only packages (`got` 16, `filenamify` 7, newer `file-type`) run through Node's `require(esm)` support, so the server stays CommonJS. Narrow declarations in `server/types/modules/` cover packages whose types are exports-map-only.
+- TypeScript remains on 6.0.x because `@typescript-eslint/parser` 8 supports `<6.1.0`; TypeScript 7 is not usable yet. Deliberate transitive pins remain for `brace-expansion` 1.1.18 (ESLint's 1.x line), `fast-uri` 3, `js-yaml` 4, `nanoid` 3, `svgo` 2, `socket.io-parser` 4.2.7, and the `irc-framework` commit (a known-good upstream fix).
 - The message list is now virtualized: only rows near the viewport are mounted, so opening or scrolling channels with very large histories no longer freezes the tab. As a deliberate tradeoff (the same one Slack and Discord make), text selection and the browser's native find only cover the visible rows.
 - Channel history loads lazily: reconnecting eager-loads only the last-active channel per network, other channels load on first open. Scrolling past the in-memory buffer pages older history from the database instead of dead-ending, and the scrollback buffer is capped (3x the page size) to bound memory.
 - Recently viewed channels stay fully loaded (5 by default, configurable 0-20 under Settings -> General -> Performance); only channels that age out are trimmed back to 100 messages. Set it to 0 for the old trim-on-every-switch behavior.
@@ -42,16 +52,11 @@ All notable changes to this project will be documented in this file.
 - The unread marker is now placed at the true unread boundary (message ids) instead of almost never appearing: previously it compared a render index against a message id, so it effectively never showed.
 - Static assets are served compressed and the realtime channel negotiates per-message deflate, cutting first-paint transfer size.
 - A stale-build banner appears (with reload) when an open tab predates a server redeploy.
-
-### Changed
-
 - Upgraded to Express 5. The uploader's optional filename suffix route was rewritten for the new router syntax (`/uploads/:name` + `/uploads/:name/{*slug}`); static JSON-ish responses may now include a `; charset=utf-8` suffix, which browsers accept.
-- Dependency upgrades: socket.io server and client to 4.8.x (with per-message deflate for large payloads), commander 14, cheerio 1.1, semver 7.7, ua-parser-js 2, bcryptjs 3, mime-types 3, linkify-it 6 (custom schemes ported to the new extension API; protocol-relative URLs now linkify correctly), chalk 6 (via local types, CJS require works), read 6 (promise-based prompt flow), ldapts 9 for LDAP auth (ldapjs kept for the test server), @fastify/busboy 3, lodash 4.18.1 and node-forge 1.4.0 (security), postcss 8.5.23 (security), @types/ws 8.18.1, @types/lodash 4.17.25, @textcomplete 0.1.13, compression (new, for static assets).
-- Second wave: Vue 3.5, vue-router 5, Vite 8.2, Vitest 5, Prettier 3, ESLint 9 (flat `eslint.config.mjs`, same rule sets), stylelint 17, commander 15, cheerio 1.2, semver 7.8, mime-types 3.0.2, TypeScript 6.0.3, eslint-config-prettier 10, file-type 21 (security, via dynamic import), dayjs 1.11, emoji-regex 10.6, sortablejs 1.15.7, tsx 4.23, jsdom 30, sinon 22, cross-env 10, npm-run-all2 9, @types/node 26, @types/mime-types 3, @types/semver 7.8, @vitejs/plugin-vue 6.0.8, @vue/test-utils 2.5, @typescript-eslint 8, and pinned transitive security resolutions (browserslist, nanoid, ws, socket.io-parser, ip-address, postcss). Audit warnings down from 87 to 22, all remaining ones dev-only with no same-major patch.
-- Removed stale `@types/cheerio` and `@types/bcryptjs` (both libraries bundle their own types now).
+- Migration notes: linkify-it 6's extension API was adopted for custom schemes, so protocol-relative URLs now linkify correctly; chalk 6 loads through local type declarations in the CommonJS server; read 6 uses its promise-based prompt flow; and stale `@types/cheerio` and `@types/bcryptjs` were removed because both libraries bundle their own types.
 - Lint-driven fixes from the engine upgrade: string throws became Errors, bare promise rejections carry reasons, lazy `require()` suppressions renamed, dead `tests/` override glob fixed, and a real `await Promise.all(strings)` wart removed.
 - Merged upstream fixes: token generation no longer crashes on detached sockets; uploader mime aliases; whois host-mask display; screen-reader headings and real-text markers; emoji wrapping; substring highlights for scripts without word boundaries; manifest crossorigin for tunnel setups; loose-`any` type cleanup.
-- Deliberately not upgraded, with reasons: filenamify 7 renames on-disk log folders; package-json 10 restructures version metadata (needs install-flow rework plus registry-backed tests); got stays because link prefetch depends on its streaming abort and local-address bind semantics (v16 would rewrite the fetch layer); ldapjs stays for the LDAP test server while ldapts serves production auth; web-push-neo is kept (it is newer than web-push); irc-framework stays pinned (the ping-timer fix is already in the pinned commit; the residual reconnect-counter quirk is narrow and not worth a local patch without Yarn Berry's patch protocol); vue-router 5, cssnano/postcss majors, and Prettier 3 / ESLint 9 are deferred as high-churn, zero-user-value migrations (cssnano/postcss carry visual-regression risk with no visual test coverage). TypeScript 7 was attempted and reverted: it removes `node10` module resolution (forcing `.js` extensions repo-wide plus dynamic imports for the now ESM-only commander) and needs a parser supporting TS 7 (`@typescript-eslint` 8 caps at `<6.1.0`), which drags in the ESLint 9 flat-config migration.
+- Upgrade compatibility work: `got` 16 now uses object-shaped `retry`/`timeout` options; `filenamify` 7's changed replacement-character handling is normalized so existing on-disk log folders keep their names; `content-disposition` uses its named `create` export; `package-json` 10's version metadata is handled in the install flow; and the ldapjs 3 test server relies on automatic bind-DN assignment and case-sensitive filter matching.
 
 ## v4.6.0-pre.2 - 2026-10-16 [Pre-release]
 

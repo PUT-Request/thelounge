@@ -104,7 +104,7 @@ export function createSettingsStore(store: Store<State>) {
  * @returns Stored settings object, or `{}` when absent or invalid.
  */
 function loadFromLocalStorage(): Record<string, any> {
-	let storedSettings: Record<string, any> = {};
+	let storedSettings: Record<string, any>;
 
 	try {
 		storedSettings = JSON.parse(storage.get("settings") || "{}");

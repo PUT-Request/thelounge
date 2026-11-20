@@ -14,7 +14,7 @@ type CollapsibleNetwork = Pick<ClientNetwork, "uuid" | "isCollapsed">;
  * @param isCollapsed Whether the network should be stored as collapsed.
  */
 export default (network: CollapsibleNetwork, isCollapsed: boolean): void => {
-	let stored: string | null = null;
+	let stored: string | null;
 
 	try {
 		stored = storage.get("thelounge.networks.collapsed");

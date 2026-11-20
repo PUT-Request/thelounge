@@ -1,9 +1,8 @@
 @font-face {
-	/* We use free solid icons - https://fontawesome.com/icons?s=solid&m=free */
-	font-family: FontAwesome;
-	font-weight: normal;
+	/* We use free solid icons - https://fontawesome.com/icons?m=free */
+	font-family: "Font Awesome 7 Free";
+	font-weight: 900;
 	font-style: normal;
-	src:
-		url("@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff2") format("woff2"),
-		url("@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff") format("woff");
+	font-display: block;
+	src: url("@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff2") format("woff2");
 }

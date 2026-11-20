@@ -131,6 +131,10 @@ function updateVersions(response: Response<string>) {
  * @param manager Client manager used to notify connected clients.
  */
 function checkForUpdates(manager: ClientManager) {
+	if (Config.values.disableUpdateCheck) {
+		return;
+	}
+
 	fetch()
 		.then((versionData) => {
 			if (!module.exports.isUpdateAvailable) {

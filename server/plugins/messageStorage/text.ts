@@ -138,6 +138,9 @@ export default TextFileMessageStorage;
 
 function cleanFilename(name: string) {
 	name = filenamify(name, {replacement: "_"});
+	// filenamify 7 no longer collapses or strips the replacement character
+	// like v4 did. Keep the old behavior so existing log paths stay stable.
+	name = name.replace(/_+/g, "_").replace(/^_|_$/g, "");
 	name = name.toLowerCase();
 
 	return name;

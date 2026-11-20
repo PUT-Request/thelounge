@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/restrict-template-expressions */
 import log from "../log";
 import colors from "../colors";
 import semver from "semver";
@@ -6,9 +5,11 @@ import Helper from "../helper";
 import Config from "../config";
 import Utils from "./utils";
 import {Command} from "commander";
-import {FullMetadata} from "package-json";
-
-type CustomMetadata = FullMetadata & {
+type CustomMetadata = {
+	name: string;
+	version?: string;
+	"dist-tags"?: {latest?: string};
+	versions?: Record<string, unknown>;
 	thelounge: {
 		supports: string;
 	};
@@ -37,6 +38,7 @@ program
 		// TODO: type
 		let readFile: any;
 		let isLocalFile = false;
+		let packageVersion = "latest";
 
 		if (packageName.startsWith("file:")) {
 			isLocalFile = true;
@@ -45,11 +47,10 @@ program
 			packageName = expandTildeInLocalPath(packageName);
 			readFile = fspromises
 				.readFile(path.join(packageName.substring("file:".length), "package.json"), "utf-8")
-				.then((data) => JSON.parse(data) as typeof packageJson);
+				.then((data) => JSON.parse(data) as CustomMetadata);
 		} else {
 			// properly split scoped and non-scoped npm packages
 			// into their name and version
-			let packageVersion = "latest";
 			const atIndex = packageName.indexOf("@", 1);
 
 			if (atIndex !== -1) {
@@ -70,7 +71,15 @@ program
 
 		readFile
 			.then((json: CustomMetadata) => {
-				const humanVersion = isLocalFile ? packageName : `${json.name} v${json.version}`;
+				const resolvedVersion = isLocalFile
+					? json.version
+					: packageVersion === "latest"
+						? json["dist-tags"]?.latest
+						: (semver.maxSatisfying(Object.keys(json.versions ?? {}), packageVersion) ??
+							packageVersion);
+				const humanVersion = isLocalFile
+					? packageName
+					: `${json.name} v${resolvedVersion ?? "unknown"}`;
 
 				if (!("thelounge" in json)) {
 					log.error(`${colors.red(humanVersion)} does not have The Lounge metadata.`);
@@ -96,7 +105,9 @@ program
 				}
 
 				log.info(`Installing ${colors.green(humanVersion)}...`);
-				const yarnVersion = isLocalFile ? packageName : `${json.name}@${json.version}`;
+				const yarnVersion = isLocalFile
+					? packageName
+					: `${json.name}@${resolvedVersion ?? packageVersion}`;
 				return Utils.executeYarnCommand("add", "--exact", yarnVersion)
 					.then(() => {
 						log.info(`${colors.green(humanVersion)} has been successfully installed.`);

@@ -50,7 +50,8 @@ function startLdapServer(callback) {
 			const password = req.credentials;
 
 			if (bindDN in authorizedUsers && authorizedUsers[bindDN] === password) {
-				req.connection.ldap.bindDN = req.dn;
+				// ldapjs 3 records the bound DN itself; assigning it manually
+				// makes the server answer with an operations error.
 				res.end();
 				return next();
 			}
@@ -58,16 +59,15 @@ function startLdapServer(callback) {
 			return next(new ldap.InsufficientAccessRightsError());
 		});
 	});
-
 	server.search(searchConf.base, authorize, function (req, res) {
 		const obj = {
 			dn: userDN,
 			attributes: {
-				objectclass: ["person", "top"],
+				objectClass: ["person", "top"],
 				cn: ["john doe"],
 				sn: ["johnny"],
 				uid: ["johndoe"],
-				memberof: [baseDN],
+				memberOf: [baseDN],
 			},
 		};
 
@@ -109,9 +109,7 @@ function testLdapAuth() {
 
 			ldapAuth.auth(manager, client as any, user, wrongPassword, function (valid) {
 				expect(valid).to.equal(false);
-				expect(error).to.equal(
-					"LDAP bind failed: InsufficientAccessError: InsufficientAccessRightsError Code: 0x32\n"
-				);
+				expect(error).to.equal("LDAP bind failed: InsufficientAccessError:  Code: 0x32\n");
 				errorLogStub.restore();
 				resolve();
 			});

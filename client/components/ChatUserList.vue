@@ -122,7 +122,7 @@
 </style>
 
 <script lang="ts">
-import {filter as fuzzyFilter} from "fuzzy";
+import fuzzyFilter from "../js/helpers/fuzzyFilter";
 import {computed, defineComponent, nextTick, PropType, ref} from "vue";
 import type {UserInMessage} from "../../shared/types/msg";
 import {ircCasefold} from "../../shared/irc";
@@ -158,11 +158,7 @@ export default defineComponent({
 				return;
 			}
 
-			return fuzzyFilter(userSearchInput.value, props.channel.users, {
-				pre: "<b>",
-				post: "</b>",
-				extract: (u) => u.nick,
-			});
+			return fuzzyFilter(userSearchInput.value, props.channel.users, (u) => u.nick);
 		});
 
 		// Check if we have custom groups from SPGROUPS

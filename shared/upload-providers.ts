@@ -109,7 +109,7 @@ async function readProviderJson(response: Response): Promise<any> {
 			throw error;
 		}
 
-		throw new Error("Upload provider returned an invalid response");
+		throw new Error("Upload provider returned an invalid response", {cause: error});
 	}
 }
 
@@ -664,6 +664,60 @@ export const UploadProviders: UploadProvider[] = [
 			}
 
 			return requireUploadUrl(json.raw_url);
+		},
+	},
+	{
+		id: "zipline",
+		displayName: "Zipline",
+		requiresURL: true,
+		requiresToken: true,
+		supportNote: "Supported files: Images, Videos, Audio, and Text",
+		async upload(
+			file: File,
+			_ttl: string,
+			token?: string,
+			signal?: AbortSignal,
+			requestUrl?: string,
+			fetcher?: typeof fetch
+		) {
+			const auth = requireProviderToken(token, "Zipline");
+
+			if (!requestUrl) {
+				throw new Error("Upload URL is required for Zipline uploads");
+			}
+
+			if (!requestUrl.startsWith("http")) {
+				throw new Error("Invalid Upload URL");
+			}
+
+			const payload = new FormData();
+			payload.append("file", file);
+
+			const response = await providerFetch(
+				requestUrl,
+				{
+					method: "POST",
+					headers: {
+						authorization: auth,
+					},
+					body: payload,
+				},
+				signal,
+				fetcher
+			);
+
+			const json = await readProviderJson(response);
+
+			if (!response.ok) {
+				throw new Error(json?.error ?? "Unknown Error");
+			}
+
+			// Newer Zipline versions return files as an array of objects
+			// ({id, name, type, url}); older ones return plain URL strings.
+			const entry = json?.files?.[0];
+			const url = typeof entry === "string" ? entry : (entry?.url ?? "");
+
+			return requireUploadUrl(url);
 		},
 	},
 ];

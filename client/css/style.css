@@ -1,6 +1,7 @@
 /* prettier-ignore comment-empty-line-before */
 @import url("../../node_modules/normalize.css/normalize.css");
 @import url("fontawesome.css");
+@import url("phosphor.css");
 @import url("../../node_modules/primer-tooltips/build/build.css");
 @import url("settings.css");
 
@@ -359,20 +360,31 @@ p {
 .password-container .reveal-password span,
 #sidebar .collapse-network-icon::before,
 #chat .msg .msg-actions button::before {
-	font: normal normal normal 14px/1 FontAwesome;
+	font: normal normal 900 14px/1 "Font Awesome 7 Free";
 	font-size: inherit; /* Can't have font-size inherit on line above, so need to override */
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
-#viewport .lt::before { content: "\f0c9"; /* http://fontawesome.io/icon/bars/ */ }
-#viewport .rt::before { content: "\f0c0"; /* https://fontawesome.com/icons/users?style=solid */ }
+#viewport .lt::before,
+#viewport .rt::before {
+	font-family: Phosphor;
+	font-weight: normal;
+}
+
+#viewport .lt::before {
+	content: "\e2f0"; /* ph-list */
+}
+
+#viewport .rt::before {
+	content: "\e4d6"; /* ph-users */
+}
 #chat button.menu::before { content: "\f142"; /* http://fontawesome.io/icon/ellipsis-v/ */ }
-#chat button.mentions::before { content: "\f1fa"; /* https://fontawesome.com/icons/at?style=solid */ }
+#chat button.mentions::before { content: "@"; /* FA7 maps the at icon to the literal character */ }
 #chat button.search::before { content: "\f002"; /* https://fontawesome.com/icons/search?style=solid */ }
 #chat button.close::before { content: "\f00d"; /* https://fontawesome.com/icons/times?style=solid */ }
 
-.context-menu-join::before { content: "\f067"; /* http://fontawesome.io/icon/plus/ */ }
+.context-menu-join::before { content: "+"; /* FA7 maps the plus icon to the literal character */ }
 .context-menu-user::before { content: "\f007"; /* http://fontawesome.io/icon/user/ */ }
 .context-menu-close::before { content: "\f00d"; /* http://fontawesome.io/icon/times/ */ }
 .context-menu-list::before { content: "\f03a"; /* http://fontawesome.io/icon/list/ */ }
@@ -381,7 +393,7 @@ p {
 .context-menu-action-whois::before { content: "\f05a"; /* http://fontawesome.io/icon/info-circle/  */ }
 .context-menu-action-ignore::before { content: "\f506"; /* https://fontawesome.com/icons/user-slash?style=solid  */ }
 .context-menu-action-kick::before { content: "\f05e"; /* http://fontawesome.io/icon/ban/ */ }
-.context-menu-action-set-mode::before { content: "\f067"; /* http://fontawesome.io/icon/plus/ */ }
+.context-menu-action-set-mode::before { content: "+"; /* FA7 maps the plus icon to the literal character */ }
 .context-menu-action-revoke-mode::before { content: "\f068"; /* http://fontawesome.io/icon/minus/ */ }
 .context-menu-network::before { content: "\f233"; /* https://fontawesome.com/icons/server?style=solid */ }
 .context-menu-edit::before { content: "\f303"; /* https://fontawesome.com/icons/pencil-alt?style=solid */ }
@@ -414,7 +426,7 @@ p {
 	content: "\f304"; /* https://fontawesome.com/icons/pen?style=solid */
 }
 
-#footer .connect::before { content: "\f067"; /* http://fontawesome.io/icon/plus/ */ }
+#footer .connect::before { content: "+"; /* FA7 maps the plus icon to the literal character */ }
 
 #footer .settings::before { content: "\f013"; /* http://fontawesome.io/icon/cog/ */ }
 
@@ -3148,8 +3160,9 @@ part/quit messages where we don't load previews (adds a blank line otherwise) */
 }
 
 #chat .bbcode-cite .fas {
-	font-family: FontAwesome;
+	font-family: "Font Awesome 7 Free";
 	font-style: normal;
+	font-weight: 900;
 }
 
 #chat .bbcode-cite .fa-quote-left::before {
